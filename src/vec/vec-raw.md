@@ -31,7 +31,7 @@ impl<T> RawVec<T> {
         // This can't overflow because we ensure self.cap <= isize::MAX.
         let new_cap = if self.cap == 0 { 1 } else { 2 * self.cap };
 
-        // Layout::array checks that the number of bytes is <= usize::MAX,
+        // Layout::array checks that the number of bytes is <= isize::MAX,
         // but this is redundant since old_layout.size() <= isize::MAX,
         // so the `unwrap` should never fail.
         let new_layout = Layout::array::<T>(new_cap).unwrap();
