@@ -29,7 +29,7 @@ let x = {
     // Dropping a `MaybeUninit` does nothing. Thus using raw pointer
     // assignment instead of `ptr::write` does not cause the old
     // uninitialized value to be dropped.
-    // Exception safety is not a concern because Box can't panic
+    // If `Box::new` panics, the elements written so far are leaked, which is safe.
     for i in 0..SIZE {
         x[i] = MaybeUninit::new(Box::new(i as u32));
     }
