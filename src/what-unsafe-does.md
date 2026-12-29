@@ -31,7 +31,7 @@ language cares about is preventing the following things:
   * a `!` (all values are invalid for this type)
   * an integer (`i*`/`u*`), floating point value (`f*`), or raw pointer read from
     [uninitialized memory][], or uninitialized memory in a `str`.
-  * a reference/`Box` that is dangling, unaligned, or points to an invalid value.
+  * a reference/`Box` that is null, dangling, unaligned, or points to an invalid value.
   * a wide reference, `Box`, or raw pointer that has invalid metadata:
     * `dyn Trait` metadata is invalid if it is not a pointer to a vtable for
       `Trait` that matches the actual dynamic trait the pointer or reference points to
@@ -47,15 +47,21 @@ For a more detailed explanation about "Undefined Behavior", you may refer to
 "Producing" a value happens any time a value is assigned, passed to a
 function/primitive operation or returned from a function/primitive operation.
 
-A reference/pointer is "dangling" if it is null or not all of the bytes it
-points to are part of the same allocation (so in particular they all have to be
-part of *some* allocation). The span of bytes it points to is determined by the
-pointer value and the size of the pointee type. As a consequence, if the span is
-empty, "dangling" is the same as "null". Note that slices and strings point
-to their entire range, so it's important that the length metadata is never too
-large (in particular, allocations and therefore slices and strings cannot be
-bigger than `isize::MAX` bytes). If for some reason this is too cumbersome,
-consider using raw pointers.
+A pointer is [dangling][dangling] if the bytes it points to aren't all in one live
+allocation. This is about the entire range of bytes, not just the starting
+address. For example, a pointer to a `u32` needs four bytes in the same
+allocation. For a slice, the range covers all its elements.
+
+If the size of the pointed-to value is zero, the range is empty, so even a
+null raw pointer isn't dangling in this sense. References and `Box` values
+must still be non-null and aligned, including for zero-sized types. Whether
+the bytes represent a valid value of the given type is a separate question.
+
+The length metadata of a slice or string must account for the whole range.
+In particular, an allocation (and thus a slice or string) cannot exceed
+`isize::MAX` bytes.
+
+[dangling]: https://doc.rust-lang.org/reference/behavior-considered-undefined.html#dangling-pointers
 
 That's it. That's all the causes of Undefined Behavior baked into Rust. Of
 course, unsafe functions and traits are free to declare arbitrary other
