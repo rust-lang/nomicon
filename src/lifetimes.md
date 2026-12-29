@@ -63,14 +63,16 @@ likely desugar to the following:
 
 Wow. That's... awful. Let's all take a moment to thank Rust for making this easier.
 
-Actually passing references to outer scopes will cause Rust to infer
-a larger lifetime:
+Now let's use a reference outside the block where we first borrowed `x`:
 
 ```rust
 let x = 0;
 let z;
-let y = &x;
-z = y;
+{
+    let y = &x;
+    z = y;
+}
+assert_eq!(*z, 0);
 ```
 
 <!-- ignore: desugared code -->
@@ -80,14 +82,18 @@ z = y;
     'b: {
         let z: &'b i32;
         'c: {
-            // Must use 'b here because the reference to x is
-            // being passed to the scope 'b.
             let y: &'b i32 = &'b x;
             z = y;
         }
+        assert_eq!(*z, 0);
     }
 }
 ```
+
+The binding `y` goes out of scope at the end of `'c`. But `z = y` copies the
+reference to `x` into `z`. The assertion uses that reference after `'c` ends,
+so a borrow lasting only for `'c` would be too short. That's why we label the
+reference in both bindings with `'b` in this sketch.
 
 ## Example: references that outlive referents
 
