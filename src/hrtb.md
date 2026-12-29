@@ -54,10 +54,10 @@ fn main() {
 }
 ```
 
-How on earth are we supposed to express the lifetimes on `F`'s trait bound? We
-need to provide some lifetime there, but the lifetime we care about can't be
-named until we enter the body of `call`! Also, that isn't some fixed lifetime;
-`call` works with *any* lifetime `&self` happens to have at that point.
+The lifetime `'a` in `call` is a parameter of the method. It's in scope inside
+`call`, but we can't refer to it in the `where` clause on the `impl`. We want
+`F` to accept a borrow of `self.data` for *any* lifetime the caller of `call`
+chooses for `&self`.
 
 This job requires The Magic of Higher-Rank Trait Bounds (HRTBs). The way we
 desugar this is as follows:
@@ -105,5 +105,26 @@ fn main() {
     println!("{}", clo.call());
 }
 ```
+
+What if we put `'a` on the `impl` instead and wrote `fn call(&'a self)`?
+That can work for this method, since its caller supplies the borrow. To see
+the difference, consider a function that takes ownership of the closure and
+borrows its data locally:
+
+```rust
+# struct Closure<F> { data: (u8, u16), func: F }
+fn read<F>(clo: Closure<F>) -> u8
+where F: for<'a> Fn(&'a (u8, u16)) -> &'a u8,
+{
+    *(clo.func)(&clo.data)
+}
+# fn do_it(data: &(u8, u16)) -> &u8 { &data.0 }
+# assert_eq!(read(Closure { data: (7, 9), func: do_it }), 7);
+```
+
+With `fn read<'a, F>` and a bound of `F: Fn(&'a (u8, u16)) -> &'a u8`, the
+caller could choose a lifetime longer than `clo` lives. With `for<'a>`, `F`
+must also accept the short borrow made inside `read`. We copy the resulting
+byte before `clo` is dropped.
 
 [lt]: lifetimes.html
