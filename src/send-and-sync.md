@@ -50,8 +50,20 @@ unsafe impl Send for MyBox {}
 unsafe impl Sync for MyBox {}
 ```
 
-In the *incredibly rare* case that a type is inappropriately automatically
-derived to be Send or Sync, then one can also unimplement Send and Sync:
+In the *incredibly rare* case that a type should implement neither `Send`
+nor `Sync`, you can add a marker field on stable Rust. Here, `Rc<()>` is
+neither `Send` nor `Sync`, so the same holds for `SpecialThreadToken`.
+The `PhantomData` field takes no space and doesn't allocate an `Rc`.
+
+```rust
+use std::marker::PhantomData;
+use std::rc::Rc;
+
+struct SpecialThreadToken(PhantomData<Rc<()>>);
+```
+
+On nightly Rust, the experimental `negative_impls` feature lets you opt
+out of these traits explicitly:
 
 ```rust
 #![feature(negative_impls)]
